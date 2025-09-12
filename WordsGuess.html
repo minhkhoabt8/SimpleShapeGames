@@ -17,6 +17,15 @@
       text-shadow: 2px 2px #fff;
     }
 
+    #wordCounter {
+      color: #2c3e50;
+      font-size: 20px;
+      margin-top: 10px;
+      font-weight: bold;
+      text-shadow: 1px 1px #fff;
+      display: none;
+    }
+
     #setup {
       margin: 20px auto;
     }
@@ -113,6 +122,13 @@
       box-shadow: 0 0 15px rgba(76, 175, 80, 0.6) !important;
     }
 
+    .error {
+      background: linear-gradient(135deg, #ff6b6b, #e63946) !important;
+      border-color: #c0392b !important;
+      color: white !important;
+      box-shadow: 0 0 15px rgba(192, 57, 43, 0.6) !important;
+    }
+
     #letters {
       display: flex;
       justify-content: center;
@@ -181,6 +197,7 @@
 </head>
 <body>
   <h1>🎮 Trò chơi ghép từ Tiếng Anh 🎮</h1>
+  <div id="wordCounter">Hoàn thành: 0/0 từ</div>
   <div id="setup">
     <input type="text" id="wordInput" placeholder="Nhập các từ cách nhau bằng dấu phẩy">
     <button onclick="startGame()">OK</button>
@@ -201,22 +218,48 @@
     </div>
   </div>
   <canvas id="confettiCanvas" width="400" height="300"></canvas>
-  <audio id="correctSound" src="music/correct-6033.mp3"></audio>
-  <audio id="fireworksSound" src="music/applause-cheer-236786.mp3"></audio>
+  <audio id="correctSound" src="music/correct-6033.mp3" preload="auto"></audio>
+  <audio id="fireworksSound" src="music/applause-cheer-236786.mp3" preload="auto"></audio>
+  <audio id="failSound" src="music/fail-144746.mp3" preload="auto"></audio>
   <script>
     let words = [];
     let allWords = [];
     let currentWord = "";
     let currentAnswer = [];
+    let completedWords = 0;
     const correctSound = document.getElementById("correctSound");
     const fireworksSound = document.getElementById("fireworksSound");
+    const failSound = document.getElementById("failSound");
     let isSoundEnabled = true;
     const soundToggleBtn = document.getElementById("soundToggle");
+    const wordCounter = document.getElementById("wordCounter");
+
+    // Kiểm tra tải âm thanh
+    correctSound.addEventListener('error', () => {
+      console.error('Error loading correct sound: /music/correct-6033.mp3');
+      alert('Không thể tải tệp âm thanh correct-6033.mp3. Vui lòng kiểm tra đường dẫn /music.');
+    });
+    fireworksSound.addEventListener('error', () => {
+      console.error('Error loading fireworks sound: /music/applause-cheer-236786.mp3');
+      alert('Không thể tải tệp âm thanh applause-cheer-236786.mp3. Vui lòng kiểm tra đường dẫn /music.');
+    });
+    failSound.addEventListener('error', () => {
+      console.error('Error loading fail sound: /music/fail-144746.mp3');
+      alert('Không thể tải tệp âm thanh fail-144746.mp3. Vui lòng kiểm tra đường dẫn /music.');
+    });
 
     function toggleSound() {
       isSoundEnabled = !isSoundEnabled;
       soundToggleBtn.classList.toggle("off", !isSoundEnabled);
       soundToggleBtn.innerText = isSoundEnabled ? "Âm thanh" : "Âm thanh";
+      if (!isSoundEnabled) {
+        correctSound.pause();
+        correctSound.currentTime = 0;
+        fireworksSound.pause();
+        fireworksSound.currentTime = 0;
+        failSound.pause();
+        failSound.currentTime = 0;
+      }
     }
 
     function startGame() {
@@ -225,6 +268,9 @@
 
       allWords = input.toLowerCase().split(",").map(w => w.trim()).filter(Boolean);
       words = [...allWords];
+      completedWords = 0;
+      wordCounter.innerText = `Hoàn thành: ${completedWords}/${allWords.length} từ`;
+      wordCounter.style.display = "block";
       document.getElementById("setup").style.display = "none";
       loadNextWord();
     }
@@ -294,15 +340,30 @@
       let attempt = currentAnswer.map(a => a.ch).join("");
       if (attempt === currentWord) {
         document.querySelectorAll(".slot").forEach(s => s.classList.add("completed"));
+        completedWords++;
+        wordCounter.innerText = `Hoàn thành: ${completedWords}/${allWords.length} từ`;
         if (isSoundEnabled) {
-          correctSound.play().catch(e => console.error("Error playing correct sound:", e));
+          correctSound.play().catch(e => {
+            console.error("Error playing correct sound:", e);
+            alert("Không thể phát âm thanh correct-6033.mp3. Vui lòng kiểm tra quyền âm thanh của trình duyệt.");
+          });
         }
         setTimeout(loadNextWord, 1000);
       } else {
-        alert("Sai rồi, thử lại nhé!");
-        currentAnswer.forEach(a => a.el.style.visibility = "visible");
-        currentAnswer = [];
-        document.querySelectorAll(".slot").forEach(s => s.innerText = "");
+        document.querySelectorAll(".slot").forEach(s => s.classList.add("error"));
+        if (isSoundEnabled) {
+          failSound.play().catch(e => {
+            console.error("Error playing fail sound:", e);
+            alert("Không thể phát âm thanh fail-144746.mp3. Vui lòng kiểm tra quyền âm thanh của trình duyệt.");
+          });
+        }
+        setTimeout(() => {
+          document.querySelectorAll(".slot").forEach(s => s.classList.remove("error"));
+          
+          currentAnswer.forEach(a => a.el.style.visibility = "visible");
+          currentAnswer = [];
+          document.querySelectorAll(".slot").forEach(s => s.innerText = "");
+        }, 1000);
       }
     }
 
@@ -310,7 +371,10 @@
       document.getElementById("popup").style.display = "flex";
       startConfetti();
       if (isSoundEnabled) {
-        fireworksSound.play().catch(e => console.error("Error playing fireworks sound:", e));
+        fireworksSound.play().catch(e => {
+          console.error("Error playing fireworks sound:", e);
+          alert("Không thể phát âm thanh applause-cheer-236786.mp3. Vui lòng kiểm tra quyền âm thanh của trình duyệt.");
+        });
       }
     }
 
@@ -320,6 +384,8 @@
 
     function restartGame() {
       words = [...allWords];
+      completedWords = 0;
+      wordCounter.innerText = `Hoàn thành: ${completedWords}/${allWords.length} từ`;
       document.getElementById("popup").style.display = "none";
       loadNextWord();
     }
