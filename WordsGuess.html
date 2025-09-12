@@ -41,6 +41,39 @@
       transform: scale(1.05);
     }
 
+    #soundToggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #ff6f61;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    #soundToggle:hover {
+      background: #e55a50;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+
+    #soundToggle::before {
+      content: "🔊";
+      font-size: 20px;
+    }
+
+    #soundToggle.off::before {
+      content: "🔇";
+    }
+
     #game {
       margin-top: 20px;
       display: flex;
@@ -152,6 +185,7 @@
     <input type="text" id="wordInput" placeholder="Nhập các từ cách nhau bằng dấu phẩy">
     <button onclick="startGame()">OK</button>
   </div>
+  <button id="soundToggle" onclick="toggleSound()">Âm thanh</button>
 
   <div id="game">
     <div id="wordSlots"></div>
@@ -167,11 +201,23 @@
     </div>
   </div>
   <canvas id="confettiCanvas" width="400" height="300"></canvas>
+  <audio id="correctSound" src="music/correct-6033.mp3"></audio>
+  <audio id="fireworksSound" src="music/applause-cheer-236786.mp3"></audio>
   <script>
     let words = [];
     let allWords = [];
     let currentWord = "";
     let currentAnswer = [];
+    const correctSound = document.getElementById("correctSound");
+    const fireworksSound = document.getElementById("fireworksSound");
+    let isSoundEnabled = true;
+    const soundToggleBtn = document.getElementById("soundToggle");
+
+    function toggleSound() {
+      isSoundEnabled = !isSoundEnabled;
+      soundToggleBtn.classList.toggle("off", !isSoundEnabled);
+      soundToggleBtn.innerText = isSoundEnabled ? "Âm thanh" : "Âm thanh";
+    }
 
     function startGame() {
       const input = document.getElementById("wordInput").value.trim();
@@ -248,6 +294,9 @@
       let attempt = currentAnswer.map(a => a.ch).join("");
       if (attempt === currentWord) {
         document.querySelectorAll(".slot").forEach(s => s.classList.add("completed"));
+        if (isSoundEnabled) {
+          correctSound.play().catch(e => console.error("Error playing correct sound:", e));
+        }
         setTimeout(loadNextWord, 1000);
       } else {
         alert("Sai rồi, thử lại nhé!");
@@ -260,6 +309,9 @@
     function showPopup() {
       document.getElementById("popup").style.display = "flex";
       startConfetti();
+      if (isSoundEnabled) {
+        fireworksSound.play().catch(e => console.error("Error playing fireworks sound:", e));
+      }
     }
 
     function closePopup() {
@@ -278,6 +330,7 @@
       canvas.height = window.innerHeight;
       const ctx = canvas.getContext("2d");
       const pieces = [];
+      const startTime = Date.now();
 
       const W = canvas.width;
       const H = canvas.height;
@@ -297,6 +350,12 @@
       }
 
       function update() {
+        const elapsed = Date.now() - startTime;
+        if (elapsed > 8000) { // Dừng sau 8 giây
+          ctx.clearRect(0, 0, W, H);
+          return;
+        }
+
         ctx.clearRect(0, 0, W, H);
         pieces.forEach(p => {
           p.x += p.vx;
@@ -311,10 +370,7 @@
           ctx.restore();
         });
 
-        const alive = pieces.some(p => p.y < H);
-        if (alive) {
-          requestAnimationFrame(update);
-        }
+        requestAnimationFrame(update);
       }
 
       update();
