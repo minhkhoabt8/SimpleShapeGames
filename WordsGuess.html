@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Trò chơi ghép từ tiếng Anh</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(to bottom right, #a8e6ff, #fdfd96);
+      min-height: 100vh;
+    }
+    h1 {
+      color: #2c3e50;
+      text-shadow: 2px 2px #fff;
+      margin-bottom: 20px;
+    }
+    input, button {
+      padding: 12px 18px;
+      margin: 5px;
+      font-size: 18px;
+      border-radius: 10px;
+      border: 2px solid #2c3e50;
+    }
+    input {
+      width: 60%;
+    }
+    button {
+      background: #ffcc5c;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #ffb347;
+      transform: scale(1.05);
+    }
+    #game-area {
+      margin-top: 30px;
+    }
+    .word-box {
+      display: flex;
+      justify-content: center;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    .letter-slot, .letter-choice {
+  width: 75px;
+  height: 75px;
+  margin: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 34px;
+  font-weight: bold;
+  border-radius: 16px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.2s, background 0.3s, box-shadow 0.3s;
+  box-shadow: 4px 4px 10px rgba(0,0,0,0.2);
+}
+
+/* Ô trống để ghép */
+.letter-slot {
+  background: #fefefe;
+  border: 3px dashed #34495e;
+  color: #34495e;
+}
+
+/* Ô chữ cái gợi ý */
+.letter-choice {
+  background: linear-gradient(135deg, #6dd5fa, #2980b9);
+  color: #fff;
+  border: 3px solid #2980b9;
+}
+
+.letter-choice:hover {
+  transform: scale(1.15);
+  background: linear-gradient(135deg, #81ecec, #0984e3);
+  box-shadow: 0 0 12px rgba(0,0,0,0.3);
+}
+
+/* Khi ghép đúng */
+.completed {
+   background: linear-gradient(135deg, #d4fc79, #96e6a1) !important; /* xanh lá sáng & dịu */
+  border-color: #4caf50 !important;
+  color: #2c3e50 !important;  /* chữ đậm, rõ ràng trên nền xanh */
+  font-weight: bold;
+  text-shadow: 1px 1px #fff;  /* viền sáng giúp chữ nổi bật */
+  box-shadow: 0 0 15px rgba(76, 175, 80, 0.6) !important;
+}
+    .letter-choice:hover, .letter-slot:hover {
+      background: #d9f0ff;
+      transform: scale(1.1);
+    }
+    .completed {
+      background: #b6f7b0 !important;
+      border-color: green;
+      color: green;
+      font-weight: bold;
+    }
+    .message {
+      font-size: 20px;
+      margin-top: 15px;
+      color: #2c3e50;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎮 Trò chơi ghép từ tiếng Anh 🎉</h1>
+  <input type="text" id="word-input" placeholder="Nhập từ tiếng Anh, cách nhau bằng dấu phẩy">
+  <button onclick="startGame()">OK</button>
+  <div id="game-area"></div>
+
+  <script>
+    let words = [];
+    let currentIndex = 0;
+
+    function shuffleArray(arr) {
+      return arr.sort(() => Math.random() - 0.5);
+    }
+
+    function startGame() {
+      const input = document.getElementById("word-input").value.trim().toLowerCase();
+      if (!input) return alert("Vui lòng nhập ít nhất một từ!");
+      words = input.split(",").map(w => w.trim()).filter(w => w);
+      currentIndex = 0;
+
+      document.body.innerHTML = "<h1>🎮 Trò chơi ghép từ tiếng Anh 🎉</h1><div id='game-area'></div>";
+      showWord();
+    }
+
+    function showWord() {
+      if (currentIndex >= words.length) {
+        document.getElementById("game-area").innerHTML = "<h2>👏 Hoàn thành tất cả từ! Tuyệt vời! 👏</h2>";
+        return;
+      }
+
+      const gameArea = document.getElementById("game-area");
+      gameArea.innerHTML = "";
+      const word = words[currentIndex];
+
+      const instruction = document.createElement("div");
+      instruction.classList.add("message");
+      instruction.textContent = `Ghép từ số ${currentIndex + 1}/${words.length}`;
+
+      const slots = document.createElement("div");
+      slots.classList.add("word-box");
+      word.split("").forEach(() => {
+        const slot = document.createElement("div");
+        slot.classList.add("letter-slot");
+        slot.onclick = () => removeLetter(slot);
+        slots.appendChild(slot);
+      });
+
+      const choices = document.createElement("div");
+      choices.classList.add("word-box");
+      shuffleArray(word.split("")).forEach(letter => {
+        const choice = document.createElement("div");
+        choice.classList.add("letter-choice");
+        choice.textContent = letter;
+        choice.onclick = () => selectLetter(choice, slots, word);
+        choices.appendChild(choice);
+      });
+
+      gameArea.appendChild(instruction);
+      gameArea.appendChild(slots);
+      gameArea.appendChild(choices);
+    }
+
+    function selectLetter(choice, slots, correctWord) {
+      const emptySlot = Array.from(slots.children).find(s => s.textContent === "");
+      if (!emptySlot) return;
+
+      emptySlot.textContent = choice.textContent;
+      emptySlot.dataset.source = choice;
+      choice.style.visibility = "hidden";
+
+      const currentWord = Array.from(slots.children).map(s => s.textContent).join("");
+      if (currentWord.length === correctWord.length) {
+        if (currentWord === correctWord) {
+          Array.from(slots.children).forEach(s => s.classList.add("completed"));
+          setTimeout(() => {
+            currentIndex++;
+            showWord();
+          }, 1200);
+        } else {
+          alert("Sai rồi, nhập lại nào!");
+        }
+      }
+    }
+
+    function removeLetter(slot) {
+      if (slot.textContent !== "") {
+        // trả lại chữ cái xuống dưới
+        const letter = slot.textContent;
+        const choices = slot.parentNode.nextSibling.children;
+        for (let c of choices) {
+          if (c.textContent === letter && c.style.visibility === "hidden") {
+            c.style.visibility = "visible";
+            break;
+          }
+        }
+        slot.textContent = "";
+      }
+    }
+  </script>
+</body>
+</html>
