@@ -126,9 +126,9 @@
     }
 
     #popup button {
-      margin-top: 20px;
+      margin: 10px;
       background: #4caf50;
-      font-size: 22px;
+      font-size: 20px;
     }
 
     canvas {
@@ -136,6 +136,7 @@
       top: 0;
       left: 0;
       pointer-events: none;
+      z-index: 500;
     }
   </style>
 </head>
@@ -156,13 +157,15 @@
     <div class="content">
       👏 Hoàn thành tất cả từ! Tuyệt vời! 👏
       <br><br>
-      <button onclick="closePopup()">OK</button>
-      <canvas id="confettiCanvas" width="400" height="300"></canvas>
+      <button onclick="closePopup()">Đóng</button>
+      <button onclick="restartGame()">Chơi lại</button>
+      
     </div>
   </div>
-
+  <canvas id="confettiCanvas" width="400" height="300"></canvas>
   <script>
     let words = [];
+    let allWords = []; // giữ bản gốc để chơi lại
     let currentWord = "";
     let currentAnswer = [];
 
@@ -170,11 +173,19 @@
       const input = document.getElementById("wordInput").value.trim();
       if (!input) return alert("Hãy nhập ít nhất 1 từ!");
 
-      words = input.toLowerCase().split(",").map(w => w.trim()).filter(Boolean);
+      allWords = input.toLowerCase().split(",").map(w => w.trim()).filter(Boolean);
+      words = [...allWords]; // copy
       document.getElementById("setup").style.display = "none";
       loadNextWord();
     }
-
+    function shuffleWord(word) {
+      let arr = word.split("");
+      let shuffled;
+      do {
+        shuffled = [...arr].sort(() => Math.random() - 0.5);
+      } while (shuffled.join("") === word); // lặp lại nếu giống từ gốc
+      return shuffled;
+    }
     function loadNextWord() {
       if (words.length === 0) {
         showPopup();
@@ -193,7 +204,7 @@
         document.getElementById("wordSlots").appendChild(slot);
       }
 
-      let shuffled = currentWord.split("").sort(() => Math.random() - 0.5);
+      let shuffled = shuffleWord(currentWord);
       shuffled.forEach((ch, i) => {
         let div = document.createElement("div");
         div.className = "letter";
@@ -249,33 +260,59 @@
       document.getElementById("popup").style.display = "none";
     }
 
+    function restartGame() {
+      words = [...allWords]; // nạp lại từ gốc
+      document.getElementById("popup").style.display = "none";
+      loadNextWord();
+    }
+
     // 🎉 Hiệu ứng pháo hoa
     function startConfetti() {
       const canvas = document.getElementById("confettiCanvas");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
       const ctx = canvas.getContext("2d");
       const pieces = [];
 
-      for (let i = 0; i < 100; i++) {
+      const W = canvas.width;
+      const H = canvas.height;
+
+      for (let i = 0; i < 120; i++) {
         pieces.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height - canvas.height,
-          w: 10,
-          h: 20,
-          color: `hsl(${Math.random()*360},100%,50%)`,
-          speed: 2 + Math.random()*3
+          x: Math.random() * W,
+          y: -Math.random() * H,  // bắt đầu từ trên cao
+          w: 8 + Math.random() * 6,
+          h: 12 + Math.random() * 8,
+          color: `hsl(${Math.random() * 360},100%,50%)`,
+          vy: 2 + Math.random() * 3, // tốc độ rơi
+          vx: (Math.random() - 0.5) * 2, // lắc nhẹ ngang
+          rotate: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 10 // tốc độ xoay
         });
       }
 
       function update() {
-        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.clearRect(0, 0, W, H);
         pieces.forEach(p => {
-          p.y += p.speed;
-          if (p.y > canvas.height) p.y = -20;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotate += p.vr;
+
+          ctx.save();
+          ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
+          ctx.rotate((p.rotate * Math.PI) / 180);
           ctx.fillStyle = p.color;
-          ctx.fillRect(p.x,p.y,p.w,p.h);
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
         });
-        requestAnimationFrame(update);
+
+        // Giữ lại các hạt chưa rơi khỏi màn
+        const alive = pieces.some(p => p.y < H);
+        if (alive) {
+          requestAnimationFrame(update);
+        }
       }
+
       update();
     }
   </script>
