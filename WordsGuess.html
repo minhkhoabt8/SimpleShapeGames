@@ -43,6 +43,11 @@
 
     #game {
       margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 50vh;
     }
 
     #wordSlots {
@@ -53,14 +58,14 @@
     }
 
     .slot {
-      width: 60px;
-      height: 60px;
+      width: 80px;
+      height: 80px;
       border: 3px dashed #2c3e50;
-      margin: 5px;
-      font-size: 28px;
-      line-height: 60px;
+      margin: 8px;
+      font-size: 36px;
+      line-height: 80px;
       text-align: center;
-      border-radius: 12px;
+      border-radius: 15px;
       background: #fff;
       box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
       cursor: pointer;
@@ -79,18 +84,18 @@
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      margin-top: 15px;
+      margin-top: 20px;
     }
 
     .letter {
-      width: 55px;
-      height: 55px;
+      width: 70px;
+      height: 70px;
       background: #3498db;
       color: white;
-      border-radius: 12px;
-      margin: 5px;
-      font-size: 26px;
-      line-height: 55px;
+      border-radius: 15px;
+      margin: 8px;
+      font-size: 32px;
+      line-height: 70px;
       cursor: pointer;
       transition: 0.2s;
       box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
@@ -101,12 +106,13 @@
       background: #2980b9;
     }
 
-    /* Popup */
     #popup {
-      display: none; /* 🚀 Mặc định ẩn */
+      display: none;
       position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       background: rgba(0,0,0,0.6);
       align-items: center;
       justify-content: center;
@@ -152,20 +158,18 @@
     <div id="letters"></div>
   </div>
 
-  <!-- Popup hoàn thành -->
   <div id="popup">
     <div class="content">
       👏 Hoàn thành tất cả từ! Tuyệt vời! 👏
       <br><br>
       <button onclick="closePopup()">Đóng</button>
       <button onclick="restartGame()">Chơi lại</button>
-      
     </div>
   </div>
   <canvas id="confettiCanvas" width="400" height="300"></canvas>
   <script>
     let words = [];
-    let allWords = []; // giữ bản gốc để chơi lại
+    let allWords = [];
     let currentWord = "";
     let currentAnswer = [];
 
@@ -174,18 +178,20 @@
       if (!input) return alert("Hãy nhập ít nhất 1 từ!");
 
       allWords = input.toLowerCase().split(",").map(w => w.trim()).filter(Boolean);
-      words = [...allWords]; // copy
+      words = [...allWords];
       document.getElementById("setup").style.display = "none";
       loadNextWord();
     }
+
     function shuffleWord(word) {
       let arr = word.split("");
       let shuffled;
       do {
         shuffled = [...arr].sort(() => Math.random() - 0.5);
-      } while (shuffled.join("") === word); // lặp lại nếu giống từ gốc
+      } while (shuffled.join("") === word);
       return shuffled;
     }
+
     function loadNextWord() {
       if (words.length === 0) {
         showPopup();
@@ -261,12 +267,11 @@
     }
 
     function restartGame() {
-      words = [...allWords]; // nạp lại từ gốc
+      words = [...allWords];
       document.getElementById("popup").style.display = "none";
       loadNextWord();
     }
 
-    // 🎉 Hiệu ứng pháo hoa
     function startConfetti() {
       const canvas = document.getElementById("confettiCanvas");
       canvas.width = window.innerWidth;
@@ -280,14 +285,14 @@
       for (let i = 0; i < 120; i++) {
         pieces.push({
           x: Math.random() * W,
-          y: -Math.random() * H,  // bắt đầu từ trên cao
+          y: -Math.random() * H,
           w: 8 + Math.random() * 6,
           h: 12 + Math.random() * 8,
           color: `hsl(${Math.random() * 360},100%,50%)`,
-          vy: 2 + Math.random() * 3, // tốc độ rơi
-          vx: (Math.random() - 0.5) * 2, // lắc nhẹ ngang
+          vy: 2 + Math.random() * 3,
+          vx: (Math.random() - 0.5) * 2,
           rotate: Math.random() * 360,
-          vr: (Math.random() - 0.5) * 10 // tốc độ xoay
+          vr: (Math.random() - 0.5) * 10
         });
       }
 
@@ -306,7 +311,6 @@
           ctx.restore();
         });
 
-        // Giữ lại các hạt chưa rơi khỏi màn
         const alive = pieces.some(p => p.y < H);
         if (alive) {
           requestAnimationFrame(update);
