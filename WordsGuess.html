@@ -199,7 +199,7 @@
   <h1>🎮 Trò chơi ghép từ Tiếng Anh 🎮</h1>
   <div id="wordCounter">Hoàn thành: 0/0 từ</div>
   <div id="setup">
-    <input type="text" id="wordInput" placeholder="Nhập các từ cách nhau bằng dấu phẩy">
+    <input type="text" id="wordInput" placeholder="Cat, Dog, Mouse">
     <button onclick="startGame()">OK</button>
   </div>
   <button id="soundToggle" onclick="toggleSound()">Âm thanh</button>
@@ -312,14 +312,18 @@
       }
 
       let shuffled = shuffleWord(currentWord);
-      shuffled.forEach((ch, i) => {
+      let letterDivs = shuffled.map((ch, i) => {
         let div = document.createElement("div");
         div.className = "letter";
         div.innerText = ch;
         div.dataset.index = i;
         div.onclick = () => chooseLetter(ch, div);
-        document.getElementById("letters").appendChild(div);
+        return div;
       });
+
+      // Xáo trộn thứ tự hiển thị các div chữ cái
+      letterDivs = shuffleArray(letterDivs);
+      letterDivs.forEach(div => document.getElementById("letters").appendChild(div));
     }
 
     function chooseLetter(ch, el) {
