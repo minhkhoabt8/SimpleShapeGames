@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Trò chơi ghép từ Tiếng Anh</title>
+  <style>
+    body {
+      font-family: "Comic Sans MS", sans-serif;
+      background: linear-gradient(to bottom right, #a8e6ff, #fdfd96);
+      min-height: 100vh;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #2c3e50;
+      text-shadow: 2px 2px #fff;
+    }
+
+    #setup {
+      margin: 20px auto;
+    }
+
+    input, button {
+      padding: 10px 15px;
+      font-size: 18px;
+      border-radius: 10px;
+      border: 2px solid #4caf50;
+      margin: 5px;
+    }
+
+    button {
+      cursor: pointer;
+      background: #4caf50;
+      color: white;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #45a049;
+      transform: scale(1.05);
+    }
+
+    #soundToggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #ff6f61;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    #soundToggle:hover {
+      background: #e55a50;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+
+    #soundToggle::before {
+      content: "🔊";
+      font-size: 20px;
+    }
+
+    #soundToggle.off::before {
+      content: "🔇";
+    }
+
+    #game {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 50vh;
+    }
+
+    #wordSlots {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+
+    .slot {
+      width: 80px;
+      height: 80px;
+      border: 3px dashed #2c3e50;
+      margin: 8px;
+      font-size: 36px;
+      line-height: 80px;
+      text-align: center;
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+
+    .completed {
+      background: linear-gradient(135deg, #d4fc79, #96e6a1) !important;
+      border-color: #4caf50 !important;
+      color: #2c3e50 !important;
+      font-weight: bold;
+      text-shadow: 1px 1px #fff;
+      box-shadow: 0 0 15px rgba(76, 175, 80, 0.6) !important;
+    }
+
+    #letters {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .letter {
+      width: 70px;
+      height: 70px;
+      background: #3498db;
+      color: white;
+      border-radius: 15px;
+      margin: 8px;
+      font-size: 32px;
+      line-height: 70px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+    }
+
+    .letter:hover {
+      transform: scale(1.1);
+      background: #2980b9;
+    }
+
+    #popup {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.6);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    #popup .content {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      font-size: 28px;
+      color: #2c3e50;
+      font-weight: bold;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    #popup button {
+      margin: 10px;
+      background: #4caf50;
+      font-size: 20px;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 500;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎮 Trò chơi ghép từ Tiếng Anh 🎮</h1>
+  <div id="setup">
+    <input type="text" id="wordInput" placeholder="Nhập các từ cách nhau bằng dấu phẩy">
+    <button onclick="startGame()">OK</button>
+  </div>
+  <button id="soundToggle" onclick="toggleSound()">Âm thanh</button>
+
+  <div id="game">
+    <div id="wordSlots"></div>
+    <div id="letters"></div>
+  </div>
+
+  <div id="popup">
+    <div class="content">
+      👏 Hoàn thành tất cả từ! Tuyệt vời! 👏
+      <br><br>
+      <button onclick="closePopup()">Đóng</button>
+      <button onclick="restartGame()">Chơi lại</button>
+    </div>
+  </div>
+  <canvas id="confettiCanvas" width="400" height="300"></canvas>
+  <audio id="correctSound" src="music/correct-6033.mp3"></audio>
+  <audio id="fireworksSound" src="music/applause-cheer-236786.mp3"></audio>
+  <script>
+    let words = [];
+    let allWords = [];
+    let currentWord = "";
+    let currentAnswer = [];
+    const correctSound = document.getElementById("correctSound");
+    const fireworksSound = document.getElementById("fireworksSound");
+    let isSoundEnabled = true;
+    const soundToggleBtn = document.getElementById("soundToggle");
+
+    function toggleSound() {
+      isSoundEnabled = !isSoundEnabled;
+      soundToggleBtn.classList.toggle("off", !isSoundEnabled);
+      soundToggleBtn.innerText = isSoundEnabled ? "Âm thanh" : "Âm thanh";
+    }
+
+    function startGame() {
+      const input = document.getElementById("wordInput").value.trim();
+      if (!input) return alert("Hãy nhập ít nhất 1 từ!");
+
+      allWords = input.toLowerCase().split(",").map(w => w.trim()).filter(Boolean);
+      words = [...allWords];
+      document.getElementById("setup").style.display = "none";
+      loadNextWord();
+    }
+
+    function shuffleWord(word) {
+      let arr = word.split("");
+      let shuffled;
+      do {
+        shuffled = [...arr].sort(() => Math.random() - 0.5);
+      } while (shuffled.join("") === word);
+      return shuffled;
+    }
+
+    function loadNextWord() {
+      if (words.length === 0) {
+        showPopup();
+        return;
+      }
+      currentWord = words.shift();
+      currentAnswer = [];
+      document.getElementById("wordSlots").innerHTML = "";
+      document.getElementById("letters").innerHTML = "";
+
+      for (let i = 0; i < currentWord.length; i++) {
+        let slot = document.createElement("div");
+        slot.className = "slot";
+        slot.dataset.index = i;
+        slot.onclick = () => removeLetter(i);
+        document.getElementById("wordSlots").appendChild(slot);
+      }
+
+      let shuffled = shuffleWord(currentWord);
+      shuffled.forEach((ch, i) => {
+        let div = document.createElement("div");
+        div.className = "letter";
+        div.innerText = ch;
+        div.dataset.index = i;
+        div.onclick = () => chooseLetter(ch, div);
+        document.getElementById("letters").appendChild(div);
+      });
+    }
+
+    function chooseLetter(ch, el) {
+      if (currentAnswer.length < currentWord.length) {
+        currentAnswer.push({ch, el});
+        let slot = document.querySelectorAll(".slot")[currentAnswer.length - 1];
+        slot.innerText = ch;
+        el.style.visibility = "hidden";
+
+        if (currentAnswer.length === currentWord.length) {
+          checkWord();
+        }
+      }
+    }
+
+    function removeLetter(index) {
+      if (index < currentAnswer.length) {
+        let removed = currentAnswer.splice(index, 1)[0];
+        removed.el.style.visibility = "visible";
+
+        let slots = document.querySelectorAll(".slot");
+        slots.forEach((s, i) => s.innerText = currentAnswer[i] ? currentAnswer[i].ch : "");
+      }
+    }
+
+    function checkWord() {
+      let attempt = currentAnswer.map(a => a.ch).join("");
+      if (attempt === currentWord) {
+        document.querySelectorAll(".slot").forEach(s => s.classList.add("completed"));
+        if (isSoundEnabled) {
+          correctSound.play().catch(e => console.error("Error playing correct sound:", e));
+        }
+        setTimeout(loadNextWord, 1000);
+      } else {
+        alert("Sai rồi, thử lại nhé!");
+        currentAnswer.forEach(a => a.el.style.visibility = "visible");
+        currentAnswer = [];
+        document.querySelectorAll(".slot").forEach(s => s.innerText = "");
+      }
+    }
+
+    function showPopup() {
+      document.getElementById("popup").style.display = "flex";
+      startConfetti();
+      if (isSoundEnabled) {
+        fireworksSound.play().catch(e => console.error("Error playing fireworks sound:", e));
+      }
+    }
+
+    function closePopup() {
+      document.getElementById("popup").style.display = "none";
+    }
+
+    function restartGame() {
+      words = [...allWords];
+      document.getElementById("popup").style.display = "none";
+      loadNextWord();
+    }
+
+    function startConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext("2d");
+      const pieces = [];
+      const startTime = Date.now();
+
+      const W = canvas.width;
+      const H = canvas.height;
+
+      for (let i = 0; i < 120; i++) {
+        pieces.push({
+          x: Math.random() * W,
+          y: -Math.random() * H,
+          w: 8 + Math.random() * 6,
+          h: 12 + Math.random() * 8,
+          color: `hsl(${Math.random() * 360},100%,50%)`,
+          vy: 2 + Math.random() * 3,
+          vx: (Math.random() - 0.5) * 2,
+          rotate: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 10
+        });
+      }
+
+      function update() {
+        const elapsed = Date.now() - startTime;
+        if (elapsed > 8000) { // Dừng sau 8 giây
+          ctx.clearRect(0, 0, W, H);
+          return;
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotate += p.vr;
+
+          ctx.save();
+          ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
+          ctx.rotate((p.rotate * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        requestAnimationFrame(update);
+      }
+
+      update();
+    }
+  </script>
+</body>
+</html>
